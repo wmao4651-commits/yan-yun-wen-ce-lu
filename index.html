@@ -272,6 +272,41 @@ html.page-scrolled header,html.page-scrolled .study header{background:var(--glas
 .wxHintBtns .wxClose{width:auto;border-radius:99px;padding:0 16px}
 @media(min-width:741px){.wxHint{bottom:28px}}
 .dlg p{overflow-wrap:anywhere}
+
+/* ===== Home button hierarchy: one gold primary, cream secondaries,
+   drill cards; press feedback + 48px+ touch targets. Design only. ===== */
+.hero button,header button,.tabItem{transition:transform .12s ease,filter .15s ease,background-color .15s ease}
+.hero button:active,header button:active{transform:scale(.97);filter:brightness(.9)}
+.tabItem:active{transform:scale(.95)}
+.hero .heroMain{min-height:60px;font-size:20px;letter-spacing:5px;margin-top:18px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.hero .actions{margin-top:10px;gap:10px}
+.mockBtn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:10px 18px;border-radius:14px;background:rgba(18,59,52,.88);border:1.5px solid rgba(201,168,106,.75);color:#ffe9b8;font-size:17px;letter-spacing:2px}
+.mockBtn:hover,.mockBtn:focus-visible{background:rgba(28,78,68,.95)}
+.hero .actions .retry{min-height:54px;border-radius:14px;padding:10px 16px}
+.go{font-size:20px;line-height:1;opacity:.55;flex:none}
+.hero .course .paths{margin-top:16px;padding-top:16px;gap:8px}
+.hero .paths button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:52px;padding:8px 4px;border-radius:14px;background:linear-gradient(120deg,#f9f0d8,#f1e3c2);border:1px solid #c9a86a;color:#22392f;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.28)}
+.hero .paths button:hover,.hero .paths button:focus-visible{background:linear-gradient(120deg,#f6dfae,#eed49c);color:#1c2f26}
+.hero .paths button:active{background:#e3c98d}
+.hero .paths .go{color:#8a6a35;opacity:.8}
+.errCnt{min-width:22px;height:22px;padding:0 6px;border-radius:99px;display:inline-grid;place-content:center;font:600 13px/1 Georgia,serif;flex:none}
+.paths .noErr{color:#5d4f38}
+.paths .noErr .errCnt{background:rgba(93,79,56,.13);color:#97865f}
+.paths .hasErr{border-color:rgba(180,74,50,.65)}
+.paths .hasErr .errCnt{background:var(--cinnabar);color:#fff;box-shadow:0 2px 7px rgba(180,74,50,.45)}
+.drills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.drill{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:64px;padding:10px 14px;border-radius:14px;text-align:left;background:rgba(247,239,219,.1);border:1px solid rgba(201,168,106,.55);color:#fff7df}
+.drill:hover,.drill:focus-visible{background:rgba(247,239,219,.18)}
+.drill:active{background:rgba(247,239,219,.24)}
+.drillMain b{display:block;color:#fff3d6;font-size:18px;letter-spacing:3px;line-height:1.35}
+.drillMain small{display:block;color:#d8c9a3;letter-spacing:1px;font-size:13px}
+.goRing{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid rgba(201,168,106,.7);display:grid;place-content:center;font-size:19px;line-height:1;color:#ffe6ae;background:rgba(13,34,31,.45)}
+.drillWide{grid-column:1/-1;min-height:52px}
+.hero .tabs button{min-height:48px}
+header nav button{border:1px solid rgba(201,168,106,.35);background:rgba(13,34,31,.4)}
+header nav button:active{background:rgba(247,239,219,.18)}
+@media(max-width:400px){.hero .paths button{font-size:14px;gap:3px}.errCnt{min-width:20px;height:20px}.drill{padding:10px 11px}.mockBtn{font-size:16px;letter-spacing:1px}}
+@media(prefers-reduced-motion:reduce){.hero button:active,header button:active,.tabItem:active{transform:none}}
 </style>
 </head>
 <body>
@@ -390,7 +425,7 @@ const portion=()=>chapterLists[vol],tabs=fn=>'<div class=tabs role=tablist aria-
 function homePage(){mode="";origin="";slot="test";pageId='home';tick();
 let ids=portion(),done=ids.filter(i=>S.done[i]),miss=ids.filter(i=>wrong().includes(i)),go=ids.includes(S.last)&&!S.done[S.last]?S.last:ids.find(i=>!S.done[i])??ids[0]
 const cn='一二三四五六七八'[vol],doneN=Math.min(done.length,ids.length)
-frame(`${wxBannerHtml()}<small>10 个案例 · 30 道单选 · 20 道判断</small><h1>燕云问策录</h1><div class=course><small>章节练习 · 八讲 · 210 题</small><div class=volCard aria-live=polite><div class=volMain><h2>第${cn}卷 · ${titles[vol]}</h2><p class=volSub>${subjects[vol]}</p><div class=bar role=progressbar aria-label="本讲进度" aria-valuemin=0 aria-valuemax=${ids.length} aria-valuenow=${doneN}><i style="width:${doneN/ids.length*100}%"></i></div><div class=row><small>已答 ${doneN} / ${ids.length}</small><small>答对 ${done.length-miss.length}　待温习 ${miss.length}</small></div></div><div class=volSide aria-hidden=true>第${'壹贰叁肆伍陆柒捌'[vol]}卷</div></div>${tabs('homePage()')}<button class=gold onclick="start(0,${go})">${done.length===ids.length?'再练一卷':done.length?'继续修习':'开始修习'}</button><div class=actions><button class=gold style="margin:0" onclick="askBegin('test')">${active()&&!active().done?'继续模考':'随机模考 · 90 分钟'}</button>${active()&&!active().done?retryButton:''}</div><div class=paths><button onclick="memory()">八章速记</button><button onclick="retryPage()">反复错题 ${repeats().length}</button><button onclick="finalGate()">${record.final?(record.final.done?"密卷复盘":"继续密卷"):"考前密卷"}</button></div><div class=row><button onclick="drills(false)">案例 · 126 题</button><button onclick="drills(true)">判断 · 84 题</button>${active()?.done?'<button onclick="review(&quot;test&quot;)">复盘</button>':''}</div></div>`,true)}
+frame(`${wxBannerHtml()}<small>10 个案例 · 30 道单选 · 20 道判断</small><h1>燕云问策录</h1><div class=course><small>章节练习 · 八讲 · 210 题</small><div class=volCard aria-live=polite><div class=volMain><h2>第${cn}卷 · ${titles[vol]}</h2><p class=volSub>${subjects[vol]}</p><div class=bar role=progressbar aria-label="本讲进度" aria-valuemin=0 aria-valuemax=${ids.length} aria-valuenow=${doneN}><i style="width:${doneN/ids.length*100}%"></i></div><div class=row><small>已答 ${doneN} / ${ids.length}</small><small>答对 ${done.length-miss.length}　待温习 ${miss.length}</small></div></div><div class=volSide aria-hidden=true>第${'壹贰叁肆伍陆柒捌'[vol]}卷</div></div>${tabs('homePage()')}<button class="gold heroMain" onclick="start(0,${go})">${done.length===ids.length?'再练一卷':done.length?'继续修习':'开始修习'}</button><div class=actions><button class=mockBtn onclick="askBegin('test')"><span>${active()&&!active().done?'继续模考':'随机模考 · 90 分钟'}</span><span class=go aria-hidden=true>›</span></button>${active()&&!active().done?retryButton:''}</div><div class=paths><button onclick="memory()"><span>八章速记</span><span class=go aria-hidden=true>›</span></button><button class="${repeats().length?'hasErr':'noErr'}" onclick="retryPage()" aria-label="反复错题，${repeats().length} 道"><span>反复错题</span><span class=errCnt>${repeats().length}</span><span class=go aria-hidden=true>›</span></button><button onclick="finalGate()"><span>${record.final?(record.final.done?"密卷复盘":"继续密卷"):"考前密卷"}</span><span class=go aria-hidden=true>›</span></button></div><div class=drills><button class=drill onclick="drills(false)"><span class=drillMain><b>案例</b><small>126 题</small></span><span class=goRing aria-hidden=true>›</span></button><button class=drill onclick="drills(true)"><span class=drillMain><b>判断</b><small>84 题</small></span><span class=goRing aria-hidden=true>›</span></button>${active()?.done?'<button class="drill drillWide" onclick="review(&quot;test&quot;)"><span class=drillMain><b>复盘</b></span><span class=goRing aria-hidden=true>›</span></button>':''}</div></div>`,true)}
 function list(k){return k==1?wrong():k==2?S.star:portion()}
 function atlas(){mode="";pageId='atlas';
 let base=bounds[vol],gs=G.slice(base,bounds[vol+1]),points=[[18,26],[50,19],[82,30],[82,72],[50,79],[18,67]].slice(0,gs.length)
