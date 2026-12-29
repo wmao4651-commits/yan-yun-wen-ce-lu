@@ -326,12 +326,18 @@ header nav button{border:1px solid rgba(201,168,106,.35);background:rgba(13,34,3
 header nav button:active{background:rgba(247,239,219,.18)}
 @media(max-width:400px){.hero .paths button{font-size:14px;gap:3px}.errCnt{min-width:20px;height:20px}.drill{padding:10px 11px}.mockBtn{font-size:16px;letter-spacing:1px}}
 @media(prefers-reduced-motion:reduce){.hero button:active,header button:active,.tabItem:active{transform:none}}
-/* Back to previous layer: pill beside 返回江湖 on inner pages */
-.navLeft{display:flex;align-items:center;gap:10px;min-width:0}
-.backBtn{flex:none;white-space:nowrap;padding:7px 15px;border-radius:99px;border:1px solid rgba(201,168,106,.75);background:rgba(13,34,31,.72);color:#ffe6ae;font-size:15px;letter-spacing:2px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
-.backBtn:hover,.backBtn:focus-visible{background:rgba(247,239,219,.2)}
-.backBtn:active{background:rgba(247,239,219,.3)}
-@media(max-width:740px){header.hasBack{gap:8px}header.hasBack .brand{font-size:calc(14px*var(--fs));padding-right:0;white-space:nowrap}.backBtn{padding:6px 11px;font-size:calc(13px*var(--fs));letter-spacing:0}.navLeft{gap:7px}header.hasBack #screen{display:none}header.hasBack .tools{gap:6px}header.hasBack #syncBtn,header.hasBack #fsBtn{padding:6px 10px;font-size:13px}}
+/* Inner-page return tags, set apart and colour-coded:
+   返回江湖 = quiet deep-green tag with a fine gold edge (home palette);
+   返回上一步 = prominent gold tag, the one used most. */
+.navLeft{display:flex;align-items:center;gap:18px;min-width:0}
+header:not(.isHome) .brand{flex:none;white-space:nowrap;min-height:38px;padding:5px 12px 5px 7px;border-radius:8px;border:1px solid rgba(201,168,106,.45);background:rgba(13,34,31,.78);color:#e6d9b8;font-size:calc(14px*var(--fs));letter-spacing:1px;text-shadow:none;box-shadow:0 3px 10px rgba(0,0,0,.28)}
+header:not(.isHome) .brand:hover,header:not(.isHome) .brand:focus-visible{background:rgba(24,54,48,.88);border-color:rgba(201,168,106,.7)}
+header:not(.isHome) .brand .seal{margin-right:7px;padding:1px 5px;font-size:13px;line-height:1.5}
+header:not(.isHome) .chev{font-size:17px;color:#c9a86a;margin-right:3px}
+.backBtn{flex:none;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;min-height:38px;padding:5px 13px;border-radius:8px;border:1px solid rgba(146,110,52,.65);background:linear-gradient(105deg,#c6a468,#f0dcab);color:#2b2413;font-size:calc(14px*var(--fs));font-weight:bold;letter-spacing:1px;text-shadow:none;box-shadow:0 3px 10px rgba(0,0,0,.32)}
+.backBtn:hover,.backBtn:focus-visible{background:linear-gradient(105deg,#d8b878,#f8e9c2)}
+.backBtn:active{background:linear-gradient(105deg,#b8945a,#e6cf9c)}
+@media(max-width:740px){header.hasBack{gap:8px}.navLeft{gap:12px}header:not(.isHome) .brand{font-size:calc(13px*var(--fs));padding:5px 9px 5px 6px;letter-spacing:0}header:not(.isHome) .brand .seal{margin-right:5px;padding:0 4px;font-size:12px}.backBtn{padding:5px 10px;font-size:calc(13px*var(--fs));letter-spacing:0}header.hasBack #screen{display:none}header.hasBack .tools{gap:6px}header.hasBack #syncBtn,header.hasBack #fsBtn{padding:6px 10px;font-size:13px}}
 @media(max-width:400px){header.hasBack #fsBtn{display:none}}
 </style>
 </head>
@@ -451,7 +457,7 @@ curScreen=desc;navMode='';navReturn=false
 const parent=!home&&navStack.length?navStack[navStack.length-1]:null
 document.body.className=(home?'':'study')+(showTabbar()?' has-tabs':'')
 const tab={home:'home',atlas:'atlas',book:'atlas',wrong:'wrong',star:'star'}[pageId]||''
-app.innerHTML=`<header${parent?' class=hasBack':''}><div class=navLeft><button class=brand onclick="homePage()" aria-label="${home?'燕云问策录，管理信息系统':'返回江湖'}"><span class=seal aria-hidden=true>策</span>${home?'<span class=brandTxt>管理信息系统</span>':'<span class=chev aria-hidden=true>‹</span><span class=brandTxt>返回江湖</span>'}</button>${parent?`<button class=backBtn onclick="goBack()" aria-label="返回上一步：${parent.label}" title="返回上一步：${parent.label}"><span aria-hidden=true>‹</span> 返回上一步</button>`:''}</div><nav aria-label="主导航">${mode?'':`<button onclick="atlas()">舆图</button><button onclick="book(1)">错题 · ${wrong().length}</button><button onclick="book(2)">收藏 · ${S.star.length}</button>`}</nav><div class=tools><button id=syncBtn onclick="openSync()" aria-label="同步进度">同步<i id=syncDot class="${syncDotClass()}"></i></button><button id=fsBtn onclick="cycleFs()" aria-label="调整字号">字号</button>${isWeChat?'':`<button id="screen" onclick="toggleScreen()">${screenText()}</button>`}</div></header><main><div class="${home?'hero':'paper'}">${mem?'':'当前浏览器无法保存进度。'}${content}</div></main><footer><span>闭卷　1月4日 18:20–19:50 · 1402–1403</span><b id=time></b></footer>${showTabbar()?tabbar(tab):''}`
+app.innerHTML=`<header class="${home?'isHome':''}${parent?' hasBack':''}"><div class=navLeft><button class=brand onclick="homePage()" aria-label="${home?'燕云问策录，管理信息系统':'返回江湖'}"><span class=seal aria-hidden=true>策</span>${home?'<span class=brandTxt>管理信息系统</span>':'<span class=chev aria-hidden=true>‹</span><span class=brandTxt>返回江湖</span>'}</button>${parent?`<button class=backBtn onclick="goBack()" aria-label="返回上一步：${parent.label}" title="返回上一步：${parent.label}"><span aria-hidden=true>‹</span> 返回上一步</button>`:''}</div><nav aria-label="主导航">${mode?'':`<button onclick="atlas()">舆图</button><button onclick="book(1)">错题 · ${wrong().length}</button><button onclick="book(2)">收藏 · ${S.star.length}</button>`}</nav><div class=tools><button id=syncBtn onclick="openSync()" aria-label="同步进度">同步<i id=syncDot class="${syncDotClass()}"></i></button><button id=fsBtn onclick="cycleFs()" aria-label="调整字号">字号</button>${isWeChat?'':`<button id="screen" onclick="toggleScreen()">${screenText()}</button>`}</div></header><main><div class="${home?'hero':'paper'}">${mem?'':'当前浏览器无法保存进度。'}${content}</div></main><footer><span>闭卷　1月4日 18:20–19:50 · 1402–1403</span><b id=time></b></footer>${showTabbar()?tabbar(tab):''}`
 scrollTo(0,keepY!==null?keepY:home?homeY:0);keepY=null;clock();applyFs();syncHistory(hist)}
 addEventListener('scroll',()=>{if(pageId==='home')homeY=scrollY},{passive:true})
 
