@@ -190,11 +190,16 @@ header nav button:hover{background:rgba(247,239,219,.12);text-decoration:none}
 .dlgCancel{background:#e7dcc0;color:#4a3d24}
 .dlgConfirm{background:var(--deep);color:#ffeec4;font-weight:bold}
 .dlgConfirm.destructive{background:var(--cinnabar);color:#fff}
-/* Exam countdown notice: once a day on home, auto fades */
+/* Exam countdown notice: once a day on home, user closes it */
 .cdWrap{position:fixed;inset:0;z-index:1050;background:rgba(6,18,16,.48);display:grid;place-items:center;padding:24px;transition:opacity .45s ease;animation:cdIn .3s ease}
 @keyframes cdIn{from{opacity:0}}
 .cdWrap.out{opacity:0;pointer-events:none}
-.cdCard{width:min(340px,100%);text-align:center;color:#fff7df;background:linear-gradient(155deg,rgba(18,59,52,.97),rgba(10,28,26,.97));border:1px solid rgba(201,168,106,.7);outline:1px solid rgba(201,168,106,.28);outline-offset:-7px;border-radius:18px;box-shadow:0 22px 60px #000a;padding:26px 24px 18px;animation:dlgIn .32s cubic-bezier(.32,.72,.24,1)}
+.cdCard{position:relative;width:min(340px,100%);text-align:center;color:#fff7df;background:linear-gradient(155deg,rgba(18,59,52,.97),rgba(10,28,26,.97));border:1px solid rgba(201,168,106,.7);outline:1px solid rgba(201,168,106,.28);outline-offset:-7px;border-radius:18px;box-shadow:0 22px 60px #000a;padding:26px 24px 18px;animation:dlgIn .32s cubic-bezier(.32,.72,.24,1)}
+.cdClose{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;color:#e8dcc0;font-size:17px;line-height:1}
+.cdClose:active{background:rgba(247,239,219,.18)}
+.cdBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cdOk{min-height:48px;padding:9px 34px;border-radius:99px;background:linear-gradient(105deg,#c6a468,#f0dcab);color:#2b2413;font-weight:bold;font-size:16px;letter-spacing:3px;box-shadow:0 5px 16px rgba(0,0,0,.35)}
+.cdOk:active{filter:brightness(.92)}
 .cdCard .seal{margin:0}
 .cdKicker{display:block;margin-top:12px;color:#e8cb91;font-size:14px;letter-spacing:4px}
 .cdNums{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:8px 0 2px}
@@ -203,7 +208,7 @@ header nav button:hover{background:rgba(247,239,219,.12);text-decoration:none}
 .cdUnit small{color:#d8c9a3;font-size:13px;letter-spacing:3px}
 .cdSep{font:28px Georgia,serif;color:rgba(201,168,106,.65);padding-bottom:20px}
 .cdLine{margin:12px 0 16px;color:#f3e7c8;font-size:calc(15px*var(--fs));letter-spacing:2px}
-.cdOff{min-height:44px;padding:8px 24px;border:1px solid rgba(201,168,106,.5);border-radius:99px;color:#e8dcc0;font-size:14px;letter-spacing:2px;background:rgba(247,239,219,.06)}
+.cdOff{min-height:48px;padding:8px 24px;border:1px solid rgba(201,168,106,.5);border-radius:99px;color:#e8dcc0;font-size:14px;letter-spacing:2px;background:rgba(247,239,219,.06)}
 .cdOff:active{background:rgba(247,239,219,.2)}
 @media(prefers-reduced-motion:reduce){.cdWrap{transition:none;animation:none}.cdCard{animation:none}}
 /* Toast */
@@ -430,8 +435,8 @@ addEventListener('scroll',()=>{if(pageId==='home')homeY=scrollY},{passive:true})
 const EXAM_AT=new Date('2027-01-04T18:20:00+08:00').getTime()
 function clock(){let d=EXAM_AT-Date.now();document.querySelector('#time').textContent=d>0?'距考试 '+Math.floor(d/86400000)+' 天 '+Math.floor(d/3600000%24)+' 时 '+Math.floor(d/60000%60)+' 分':'自由修习'}
 setInterval(clock,30000)
-/* 考试倒计时提示：考前 7 天内，每天首次打开首页弹一次，2 秒淡出，点任意处消失；
-   「不再提示」存进 S.cdOff，随同步数据走，绑同一同步码的设备共享 */
+/* 考试倒计时提示：考前 7 天内，每天首次打开首页弹一次，不自动消失，
+   用户点「知道了」/ × / 卡片外关闭；「不再提示」存进 S.cdOff，随同步数据走 */
 let cdShownSession=false,cdWaited=0
 function maybeExamCd(){
  if(cdShownSession||S.cdOff||pageId!=='home')return
@@ -446,27 +451,32 @@ function maybeExamCd(){
  try{localStorage.yunCdDay210=today}catch{}
  const unit=(n,u)=>'<span class=cdUnit><b>'+n+'</b><small>'+u+'</small></span>'
  const w=document.createElement('div');w.className='cdWrap';w.id='cdWrap'
- w.setAttribute('role','status')
+ w.setAttribute('role','dialog')
+ w.setAttribute('aria-modal','true')
  w.setAttribute('aria-label','距考试 '+Math.floor(d/86400000)+' 天 '+Math.floor(d/3600000%24)+' 时 '+Math.floor(d/60000%60)+' 分')
- w.innerHTML='<div class=cdCard><span class=seal aria-hidden=true>策</span>'
+ w.innerHTML='<div class=cdCard><button class=cdClose type=button aria-label="关闭倒计时提示">✕</button><span class=seal aria-hidden=true>策</span>'
   +'<small class=cdKicker>距考试 · 1月4日 18:20</small>'
   +'<div class=cdNums aria-hidden=true>'+unit(Math.floor(d/86400000),'天')+'<span class=cdSep>·</span>'
   +unit(Math.floor(d/3600000%24),'时')+'<span class=cdSep>·</span>'
   +unit(Math.floor(d/60000%60),'分')+'</div>'
   +'<p class=cdLine>稳住心神，今日再进一卷。</p>'
-  +'<button class=cdOff type=button>不再提示</button></div>'
+  +'<div class=cdBtns><button class=cdOk type=button>知道了</button>'
+  +'<button class=cdOff type=button>不再提示</button></div></div>'
  document.body.append(w)
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
  let gone=false
- const dismiss=()=>{if(gone)return;gone=true;clearTimeout(timer)
+ const onKey=e=>{if(e.key==='Escape')dismiss()}
+ const dismiss=()=>{if(gone)return;gone=true;removeEventListener('keydown',onKey)
   if(still){w.remove();return}
   w.classList.add('out');setTimeout(()=>w.remove(),480)}
- let timer=setTimeout(dismiss,2000)
- w.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.cdOff')){clearTimeout(timer);return}
-  dismiss()})
+ addEventListener('keydown',onKey)
+ /* 点卡片外关闭；点卡片内（按钮除外）不关，等用户自己选 */
+ w.addEventListener('pointerdown',e=>{if(e.target===w)dismiss()})
+ w.querySelector('.cdOk').addEventListener('click',dismiss)
+ w.querySelector('.cdClose').addEventListener('click',dismiss)
  w.querySelector('.cdOff').addEventListener('click',e=>{
   e.stopPropagation();S.cdOff=true;save();dismiss();showToast('之后不再提示倒计时')})
+ w.querySelector('.cdOk').focus({preventScroll:true})
 }
 function bar(){return '<div class=bar role=progressbar aria-label="全站进度" aria-valuemin=0 aria-valuemax='+Q.length+' aria-valuenow='+count()+'><i style="width:'+count()/Q.length*100+'%"></i></div>'}
 const titles=['初入江湖','天下商道','运筹帷幄','江湖道义','百工器用','飞鸽传书','固若金汤','四海通商'],subjects=['当今全球商业中的信息系统','全球电子商务与合作','信息系统、组织与战略','信息系统中的商业伦理和社会问题','IT基础设施与新兴技术','通信、互联网和无线技术','信息系统安全','电子商务：数字市场、数字产品']
