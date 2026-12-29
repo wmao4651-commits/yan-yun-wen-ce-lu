@@ -326,6 +326,13 @@ header nav button{border:1px solid rgba(201,168,106,.35);background:rgba(13,34,3
 header nav button:active{background:rgba(247,239,219,.18)}
 @media(max-width:400px){.hero .paths button{font-size:14px;gap:3px}.errCnt{min-width:20px;height:20px}.drill{padding:10px 11px}.mockBtn{font-size:16px;letter-spacing:1px}}
 @media(prefers-reduced-motion:reduce){.hero button:active,header button:active,.tabItem:active{transform:none}}
+/* Back to previous layer: pill beside 返回江湖 on inner pages */
+.navLeft{display:flex;align-items:center;gap:10px;min-width:0}
+.backBtn{flex:none;white-space:nowrap;padding:7px 15px;border-radius:99px;border:1px solid rgba(201,168,106,.75);background:rgba(13,34,31,.72);color:#ffe6ae;font-size:15px;letter-spacing:2px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.backBtn:hover,.backBtn:focus-visible{background:rgba(247,239,219,.2)}
+.backBtn:active{background:rgba(247,239,219,.3)}
+@media(max-width:740px){header.hasBack{gap:8px}header.hasBack .brand{font-size:calc(14px*var(--fs));padding-right:0;white-space:nowrap}.backBtn{padding:6px 11px;font-size:calc(13px*var(--fs));letter-spacing:0}.navLeft{gap:7px}header.hasBack #screen{display:none}header.hasBack .tools{gap:6px}header.hasBack #syncBtn,header.hasBack #fsBtn{padding:6px 10px;font-size:13px}}
+@media(max-width:400px){header.hasBack #fsBtn{display:none}}
 </style>
 </head>
 <body>
@@ -388,7 +395,7 @@ function sheet(){
  tick()
 }
 
-function display(){pageId=mode==='review'?'review':'exam';
+function display(){pageId=mode==='review'?'reviewQ':'exam';
  let q=P[idx], [name,_,updatedStory]=G[q.g],story=(!active().edition&&priorStories[q.g])||updatedStory,ref=`${q.id} · ${q.concept} · 第 ${ch(active().order[idx])+1} 讲 PDF 第 ${q.p} 页`,test=mode=='test',learn=mode=='learn',one=idx<30
  frame(`<div class=row><b>${slot==='final'?'密卷':''}${one?'单选':'判断'} · ${idx+1} / 50</b><small id=timer class=timerChip role=timer aria-label="剩余时间"></small><button onclick="${learn?'menu()':'sheet()'}">${learn?'题目目录':'答题卡'}</button></div><div class=bar role=progressbar aria-label="答题进度" aria-valuemin=0 aria-valuemax=50 aria-valuenow=${idx+1}><i style="width:${2*(idx+1)}%"></i></div>${one?`<div class=note><b>案例 ${Math.floor(idx/3)+1} · ${name}　${idx%3+1}/3</b><br>${story}</div>`:''}<h3>${q.t}</h3>${q.opts.map((x,i)=>{let c=letters[i];return `<button aria-pressed="${answer==c}" class="choice ${show?q.ans==c?'right':answer==c?'bad':'':answer==c?'sel':''}" onclick="mark('${c}')"><span>${c}</span><span class=txt>${x}</span><span class=check aria-hidden=true>${show?q.ans==c?'✓':answer==c?'×':'':answer==c?'✓':''}</span></button>`}).join('')}
  ${show?`<section id=result class=line><b>${answer===q.ans?'答对了':answer?'再辨一遍':'未作答'}　你选 ${answer||'—'}　答案 ${q.ans}</b>${one?q.opts.map((x,i)=>`<p><b>${letters[i]} · ${letters[i]===q.ans?'应选':'排除'}　${x}</b><br>${q.whyList[i]}</p>`).join(''):'<p>'+q.why+'</p>'}<small>${ref}</small>${memoLink(active().order[idx],'question')}</section>`:''}
@@ -422,12 +429,30 @@ async function toggleScreen(){
  }
  syncScreen()
 }
-let pageId='home',routing=false,lastHash='',keepY=null,homeY=0
+let pageId='home',lastHash='',keepY=null,homeY=0
+/* 导航栈：navStack 是当前页的上一层们，curScreen 是当前页快照，
+   fwdStack 是后退后可前进回去的层。浏览器历史与栈深度一一对应，
+   站内「返回上一步」与浏览器后退走同一条栈。 */
+let navStack=[],fwdStack=[],curScreen=null,navMode='',navReturn=false,suppressPop=null,pendingHash=''
 function frame(content,home=false){
+const desc=makeScreen()
+let hist='replace'
+if(navMode==='restore'||navMode==='refresh'||navMode==='restoreNoHist'){if(navMode==='restoreNoHist')hist='none'}
+else if(navMode==='replace'){fwdStack=[]}
+else if(!curScreen){}
+else if(desc.key===curScreen.key){}
+else if(desc.key==='home'&&navStack[0]?.key==='home'){
+ fwdStack=[...navStack.slice(1),curScreen];hist='go:'+(-navStack.length);navStack=[]
+}else if(navReturn&&navStack.some(x=>x.key===desc.key)){
+ const i=navStack.findLastIndex(x=>x.key===desc.key)
+ fwdStack=[...navStack.slice(i+1),curScreen];hist='go:'+(i-navStack.length);navStack=navStack.slice(0,i)
+}else{navStack.push(curScreen);fwdStack=[];hist='push'}
+curScreen=desc;navMode='';navReturn=false
+const parent=!home&&navStack.length?navStack[navStack.length-1]:null
 document.body.className=(home?'':'study')+(showTabbar()?' has-tabs':'')
 const tab={home:'home',atlas:'atlas',book:'atlas',wrong:'wrong',star:'star'}[pageId]||''
-app.innerHTML=`<header><button class=brand onclick="homePage()" aria-label="${home?'燕云问策录，管理信息系统':'返回江湖'}"><span class=seal aria-hidden=true>策</span>${home?'管理信息系统':'<span class=chev aria-hidden=true>‹</span>返回江湖'}</button><nav aria-label="主导航">${mode?'':`<button onclick="atlas()">舆图</button><button onclick="book(1)">错题 · ${wrong().length}</button><button onclick="book(2)">收藏 · ${S.star.length}</button>`}</nav><div class=tools><button id=syncBtn onclick="openSync()" aria-label="同步进度">同步<i id=syncDot class="${syncDotClass()}"></i></button><button id=fsBtn onclick="cycleFs()" aria-label="调整字号">字号</button>${isWeChat?'':`<button id="screen" onclick="toggleScreen()">${screenText()}</button>`}</div></header><main><div class="${home?'hero':'paper'}">${mem?'':'当前浏览器无法保存进度。'}${content}</div></main><footer><span>闭卷　1月4日 18:20–19:50 · 1402–1403</span><b id=time></b></footer>${showTabbar()?tabbar(tab):''}`
-scrollTo(0,keepY!==null?keepY:home?homeY:0);keepY=null;clock();applyFs();pushHash()}
+app.innerHTML=`<header${parent?' class=hasBack':''}><div class=navLeft><button class=brand onclick="homePage()" aria-label="${home?'燕云问策录，管理信息系统':'返回江湖'}"><span class=seal aria-hidden=true>策</span>${home?'<span class=brandTxt>管理信息系统</span>':'<span class=chev aria-hidden=true>‹</span><span class=brandTxt>返回江湖</span>'}</button>${parent?`<button class=backBtn onclick="goBack()" aria-label="返回上一步：${parent.label}" title="返回上一步：${parent.label}"><span aria-hidden=true>‹</span> 返回上一步</button>`:''}</div><nav aria-label="主导航">${mode?'':`<button onclick="atlas()">舆图</button><button onclick="book(1)">错题 · ${wrong().length}</button><button onclick="book(2)">收藏 · ${S.star.length}</button>`}</nav><div class=tools><button id=syncBtn onclick="openSync()" aria-label="同步进度">同步<i id=syncDot class="${syncDotClass()}"></i></button><button id=fsBtn onclick="cycleFs()" aria-label="调整字号">字号</button>${isWeChat?'':`<button id="screen" onclick="toggleScreen()">${screenText()}</button>`}</div></header><main><div class="${home?'hero':'paper'}">${mem?'':'当前浏览器无法保存进度。'}${content}</div></main><footer><span>闭卷　1月4日 18:20–19:50 · 1402–1403</span><b id=time></b></footer>${showTabbar()?tabbar(tab):''}`
+scrollTo(0,keepY!==null?keepY:home?homeY:0);keepY=null;clock();applyFs();syncHistory(hist)}
 addEventListener('scroll',()=>{if(pageId==='home')homeY=scrollY},{passive:true})
 
 const EXAM_AT=new Date('2027-01-04T18:20:00+08:00').getTime()
@@ -502,7 +527,7 @@ function practice(j,only){origin="";mode="";
  const ids=j<0?portion().filter(i=>Q[i].why):group(j).slice(0,3)
  queue=ids.filter(i=>!only||!S.done[i]);if(!queue.length)queue=ids;pos=0;loadQ()
 }
-function book(k){mode="";pageId=k===1?'wrong':k===2?'star':'atlas';let ids=list(k);frame(`<small>管理信息系统　/　共 ${Q.length} 题</small><h3>${['卷目 · 逐题选练','错题残卷','收藏题目'][k]}</h3>${k===1?`<button class=linker onclick="retryPage()">反复错题专项 · ${repeats().length}</button>`:k?"":tabs("book(0)")}${!ids.length?'此处暂无题目。':k?ids.map(i=>`<button class=choice onclick="start(${k},${i})">${i+1}. ${Q[i].t}</button>`).join(''):[...G.slice(0,bank.length),["本讲独立判断",""]].map(([g,p],j)=>j<bank.length&&(j<bounds[vol]||j>=bounds[vol+1])?"":`<div class=line><b>${g}</b>　<small>${p?"第 "+p+" 页":"随机顺序"}</small><div class=grid>${(j===bank.length?portion().filter(i=>Q[i].why):group(j).slice(0,3)).map(i=>`<button class="${S.done[i]?S.done[i]==Q[i].ans?'right':'bad':''}" aria-label="第 ${i+1} 题${S.done[i]?S.done[i]==Q[i].ans?'，已答对':'，已答错':'，未答'}" onclick="start(0,${i})">${i+1}${S.done[i]?S.done[i]==Q[i].ans?' ✓':' ×':''}</button>`).join('')}</div></div>`).join('')}<button class=line onclick="homePage()">返回首页</button>`)}
+function book(k){mode="";pageId=k===1?'wrong':k===2?'star':'book';let ids=list(k);frame(`<small>管理信息系统　/　共 ${Q.length} 题</small><h3>${['卷目 · 逐题选练','错题残卷','收藏题目'][k]}</h3>${k===1?`<button class=linker onclick="retryPage()">反复错题专项 · ${repeats().length}</button>`:k?"":tabs("book(0)")}${!ids.length?'此处暂无题目。':k?ids.map(i=>`<button class=choice onclick="start(${k},${i})">${i+1}. ${Q[i].t}</button>`).join(''):[...G.slice(0,bank.length),["本讲独立判断",""]].map(([g,p],j)=>j<bank.length&&(j<bounds[vol]||j>=bounds[vol+1])?"":`<div class=line><b>${g}</b>　<small>${p?"第 "+p+" 页":"随机顺序"}</small><div class=grid>${(j===bank.length?portion().filter(i=>Q[i].why):group(j).slice(0,3)).map(i=>`<button class="${S.done[i]?S.done[i]==Q[i].ans?'right':'bad':''}" aria-label="第 ${i+1} 题${S.done[i]?S.done[i]==Q[i].ans?'，已答对':'，已答错':'，未答'}" onclick="start(0,${i})">${i+1}${S.done[i]?S.done[i]==Q[i].ans?' ✓':' ×':''}</button>`).join('')}</div></div>`).join('')}<button class=line onclick="homePage()">返回首页</button>`)}
 function start(k,i){origin="";mode="";queue=[...list(k)];pos=queue.indexOf(i)
  if(!k&&pos>0&&queue.slice(0,pos).some(x=>!S.done[x])){queue=queue.slice(pos).concat(queue.slice(0,pos).filter(x=>!S.done[x]));pos=0}
  loadQ()}
@@ -510,7 +535,8 @@ function loadQ(){n=queue[pos];drillQ=permute(get(n));vol=ch(n);if(n<210)S.last=n
 function pick(c){if(locked)return;sel=c;let y=scrollY;draw();scrollTo(0,y)}
 function fav(){const nn=n,had=S.star.includes(nn);S.star=had?S.star.filter(i=>i!=nn):[...S.star,nn];save();let y=scrollY;draw();scrollTo(0,y);showToast(had?'已取消收藏':'已收藏',()=>favUndo(nn))}
 function submitQ(){if(!sel||locked)return;locked=true;track(n,baseIdx(drillQ,sel));save();draw();document.querySelector('#result').scrollIntoView({block:'start'});maybeWxSyncHint()}
-function next(){pageId='summary';if(++pos<queue.length)loadQ();else if(origin==='point')returnPoint();else if(origin==='repeat')retryPage();else if(origin==='exam')review(slot);else frame(`<small>${titles[vol]}　/　本轮结束</small><h3>本轮已完成</h3>全站已答 ${count()} 题，答对 ${count()-wrong().length} 题，待温习 ${wrong().length} 题。${bar()}<div class=row><button onclick="book(1)">复看错题</button><button class=gold onclick="${count()<Q.length?'atlas()':'homePage()'}">${count()<Q.length?'返回舆图':'返回首页'}</button></div>`)}
+function summaryFrame(){pageId='summary';frame(`<small>${titles[vol]}　/　本轮结束</small><h3>本轮已完成</h3>全站已答 ${count()} 题，答对 ${count()-wrong().length} 题，待温习 ${wrong().length} 题。${bar()}<div class=row><button onclick="book(1)">复看错题</button><button class=gold onclick="${count()<Q.length?'navReturn=true;atlas()':'homePage()'}">${count()<Q.length?'返回舆图':'返回首页'}</button></div>`)}
+function next(){if(++pos<queue.length)loadQ();else if(origin==='point')returnPoint();else if(origin==='repeat'){navReturn=true;retryPage()}else if(origin==='exam'){navReturn=true;review(slot)}else summaryFrame()}
 function draw(){pageId='practice';let q=drillQ,ok=sel==q.ans,g=G[q.g],multi=q.type=='不定项选择'
 frame(`<div class=row><small>第 ${vol+1} 讲 · ${titles[vol]}　${pos+1}/${queue.length}</small>${extraActions()}<button ${n>=210?"hidden":""} aria-pressed="${S.star.includes(n)}" aria-label="${S.star.includes(n)?'取消收藏':'收藏本题'}" onclick="fav()">${S.star.includes(n)?'★ 已收藏':'☆ 收藏'}</button></div><div class=bar role=progressbar aria-label="本轮进度" aria-valuemin=0 aria-valuemax=${queue.length} aria-valuenow=${pos+1}><i style="width:${100*(pos+1)/queue.length}%"></i></div>${q.why?'':`<div class=note><b>${g[0]}　${q.id.slice(-1)}/3</b><br>${g[2]}</div>`}<b>${q.type}${multi?' · 选出所有符合项':''}</b><h3>${q.t}</h3>${q.opts.map((x,i)=>{let c=letters[i],s=sel.includes(c),r=q.ans.includes(c);return `<button aria-pressed="${s}" class="choice ${multi?'multi':''} ${locked?r?'right':s?'bad':'':s?'sel':''}" onclick="pick('${c}')"><span>${c}</span><span class=txt>${x}${locked&&r&&!s?'（漏选）':''}</span><span class=check aria-hidden=true>${locked?r?'✓':s?'×':'':s?'✓':''}</span></button>`}).join('')}
 ${locked?`<section id=result class=line><small>${q.id}　/　${q.concept}</small><h3 class="${ok?'':'red'}">${ok?'答对了':'再辨一遍'}　<small>你选 ${sel}　答案 ${q.ans}</small></h3>${q.why?`<p>${q.t}</p><b>应判${q.opts[letters.indexOf(q.ans)]}</b><p>${q.why}</p>`:q.opts.map((x,i)=>{let c=letters[i],s=sel.includes(c),r=q.ans.includes(c);return `<b class="${s!=r?'red':''}">${c} · ${r?s?'正确选中':'漏选':s?'误选':'正确排除'}　${x}</b><p>${q.whyList[i]}</p>`}).join('')}<div class=note><b>${q.id} · ${q.concept}</b><br><small>第 ${vol+1} 讲　PDF 第 ${q.p} 页</small>${memoLink(n,'exercise')}${S.hist[n]?.miss?`<br>累计错 ${S.hist[n].miss} 次 · 连对 ${S.hist[n].run}/2`:""}</div></section>`:''}
@@ -608,7 +634,7 @@ function tick(){
   let sec=Math.ceil((t.until-Date.now())/1000)
   if(sec<=0){
    t.done=true;logPaper(key)
-   if(mode==='test'&&slot===key){mode='review';sheet();return}
+   if(mode==='test'&&slot===key){mode='review';navMode='replace';sheet();return}
    reload=true
   }else if(mode==='test'&&slot===key){
    const el=document.querySelector('#timer');if(el){el.textContent=Math.floor(sec/60)+' 分 '+String(sec%60).padStart(2,'0')+' 秒';el.classList.toggle('urgent',sec<=600);el.setAttribute('aria-label','剩余 '+Math.floor(sec/60)+' 分 '+(sec%60)+' 秒')}
@@ -623,7 +649,7 @@ function finish(){
  showDialog({title:'确认交卷？',
   body:'已答 '+doneN+' / 50'+(doneN<50?'，未答 '+(50-doneN)+' 题计零分。':'，全部答完。'),
   confirmText:'交卷',cancelText:'继续答题',
-  onConfirm:()=>{closeSheet();active().done=true;logPaper(slot);mode='review';sheet()}})
+  onConfirm:()=>{closeSheet();active().done=true;logPaper(slot);mode='review';navMode='replace';sheet()}})
 }
 
 const repeats=()=>Object.keys(S.hist).map(Number).filter(i=>get(i)&&S.hist[i].miss>=2&&S.hist[i].run<2).sort((a,b)=>S.hist[b].miss-S.hist[a].miss)
@@ -663,7 +689,7 @@ let memoQuery='',memoBack=false,memoPoint=0
 const noteKey=(v,i)=>v+'-'+i
 S.learned??={}
 function memory(v=vol,back=false,point=0,query=''){
- mode='';pageId='memo';vol=v;memoBack=back;memoQuery=query
+ mode='';pageId='memo';vol=v;memoBack=back;memoQuery=query;memoPoint=point
  const m=notes[v]
  const learned=m.list.filter((_,i)=>S.learned[noteKey(v,i)]).length
  frame(`<div class=row id=memoTop><b>八章速记　·　${notes.reduce((a,z)=>a+z.list.length,0)} 条</b><button onclick="memoLeave()">${back==='question'?'返回本题':back==='exercise'?'返回练习':back?'返回复盘':'返回首页'}</button></div>
@@ -681,7 +707,7 @@ function memory(v=vol,back=false,point=0,query=''){
  ${back==='exercise'?'':`<button class=gold onclick="train(portion(),'chapter')">练习本讲 · ${portion().length} 题</button>`}</div>`)
  if(query){document.getElementById('findTopic').value=query;filterNotes(query)}
 }
-function memoLeave(){
+function memoLeave(){navReturn=true
  if(memoBack==='question'){mode='review';jump(idx)}
  else if(memoBack==='exercise'){vol=ch(n);draw();document.getElementById('result')?.scrollIntoView()}
  else if(memoBack)review(slot)
@@ -696,7 +722,7 @@ function expandNotes(){
  document.querySelectorAll('.memo').forEach(x=>x.open=open)
  memoToggle()
 }
-function openNote(i){
+function openNote(i){if(curScreen?.key==='memo')curScreen.point=i
  const target=document.getElementById('tip'+i)
  if(target){target.open=true;target.scrollIntoView({block:'start'})}
 }
@@ -715,7 +741,7 @@ function master(i,b){
 
 const simple=s=>s.normalize('NFKC').toLowerCase().replace(/[\s／/·-]/g,'')
 function filterNotes(input){
- memoQuery=input;const sc=document.getElementById('searchCancel');if(sc)sc.hidden=!input&&document.activeElement!==document.getElementById('findTopic')
+ memoQuery=input;if(curScreen?.key==='memo')curScreen.query=input;const sc=document.getElementById('searchCancel');if(sc)sc.hidden=!input&&document.activeElement!==document.getElementById('findTopic')
  const term=simple(input),box=document.getElementById('hits')
  box.hidden=!term;document.getElementById('memoBody').hidden=!!term
  if(!term)return
@@ -728,10 +754,10 @@ function filterNotes(input){
 }
 function resetSearch(){const el=document.getElementById('findTopic');el.value='';filterNotes('');el.blur();const sc=document.getElementById('searchCancel');if(sc)sc.hidden=true}
 function studyPoint(id,i){
- backPoint=i;fromReview=memoBack
+ backPoint=i;fromReview=memoBack;if(curScreen?.key==='memo')curScreen.point=i
  train([Q.findIndex(q=>q.id===id)],'point')
 }
-function returnPoint(){revisit(vol,backPoint,fromReview)}
+function returnPoint(){navReturn=true;revisit(vol,backPoint,fromReview)}
 function revisit(v,t,back=true){
  memory(v,back,t)
  openNote(t)
@@ -744,7 +770,7 @@ function memoLink(i,back){
 function extraActions(){
  if(!origin)return ''
  let nav={point:['returnPoint()','返回速记'],repeat:['retryPage()','查看专项'],exam:['review(slot)','返回复盘'],chapter:['memory(vol)','本讲速记']}[origin]
- return `<button class=linker onclick="${nav[0]}">${nav[1]}</button>`
+ return `<button class=linker onclick="navReturn=true;${nav[0]}">${nav[1]}</button>`
 }
 
 const studyMap=[6,3,3,3,2,4,5,3,3,6,8,8,9,7,9,12,11,13,12,13,10,10,9,10,9,2,2,9,1,14,3,4,5,6,6,7,7,8,8,10,12,12,13,12,11,13,14,14,11,11,8,9,9,2,1,5,5,7,6,7,10,10,10,11,10,12,13,15,17,14,16,16,14,4,16,3,14,4,5,2,7,6,7,2,7,10,10,8,11,10,15,14,13,14,15,9,15,16,12,15,5,7,4,5,2,15,8,17,8,16,9,9,9,16,9,12,12,12,12,13,14,16,18,17,16,9,10,3,3,10,5,11,9,4,11,7,7,7,7,7,15,15,15,15,14,2,14,8,14,2,7,2,15,2,8,14,14,19,14,19,9,9,10,8,11,12,13,16,18,20,3,3,20,3,20,17,17,18,18,17,7,9,10,8,1,4,4,4,3,4,6,9,11,9,6,14,13,16,7,17,5,5,5,5,5,17,18,18,17,18,8,5,12,3,5,8,5,9,10,10,8,4,9,16,17,7,15,9,12,14,11,7,9,5,2,9,13,6,10,16,3,6,3,3,8,4,15,8,12,14,10,2,13,6,18,7,12,8,11,4]
@@ -830,22 +856,94 @@ function openSheet(html,label){
 }
 function closeSheet(){document.getElementById('sheetWrap')?.remove();sheetReturnFocus?.focus?.();sheetReturnFocus=null}
 function searchFocus(on){const sc=document.getElementById('searchCancel');if(sc&&on)sc.hidden=false}
-/* Hash deep links + system back */
+/* 导航栈 + hash 深链 + 系统后退：栈深度与浏览器历史条目一一对应，
+   站内「返回上一步」就是 history.back()，两者永远一致。 */
+function makeScreen(){
+ const label={home:'江湖',atlas:'舆图',book:'逐题选练',wrong:'错题',star:'收藏',practice:'练习',summary:'小结',exam:slot==='final'?'密卷':'模考',review:'复盘',reviewQ:'复盘',retry:'反复错题',final:'考前密卷',memo:'速记'}[pageId]||'上一步'
+ const d={key:pageId,label,vol}
+ if(pageId==='practice')Object.assign(d,{queue:queue.slice(),pos,n,sel,locked,origin,drillQ,backPoint,fromReview,slot})
+ if(pageId==='memo')Object.assign(d,{back:memoBack,point:memoPoint,query:memoQuery})
+ if(pageId==='exam'||pageId==='review'||pageId==='reviewQ')Object.assign(d,{slot,idx})
+ return d
+}
+function restoreScreen(d){
+ if(!d){homePage();return}
+ if(d.key==='home'){vol=d.vol;homePage()}
+ else if(d.key==='atlas'){vol=d.vol;atlas()}
+ else if(d.key==='book'){vol=d.vol;book(0)}
+ else if(d.key==='wrong')book(1)
+ else if(d.key==='star')book(2)
+ else if(d.key==='retry')retryPage()
+ else if(d.key==='final')finalGate()
+ else if(d.key==='memo')memory(d.vol,d.back,d.point,d.query)
+ else if(d.key==='summary'){vol=d.vol;summaryFrame()}
+ else if(d.key==='practice'){
+  mode='';queue=d.queue.slice();pos=d.pos;n=d.n;sel=d.sel;locked=d.locked;origin=d.origin;vol=d.vol
+  drillQ=d.drillQ;backPoint=d.backPoint;fromReview=d.fromReview;slot=d.slot;draw()
+  if(locked)document.querySelector('#result')?.scrollIntoView()
+ }
+ else if(d.key==='exam'){
+  slot=d.slot
+  if(record[slot]&&!record[slot].done){mode='test';restore();jump(d.idx)}
+  else if(record[slot]?.done)review(slot)
+  else homePage()
+ }
+ else if(d.key==='review'||d.key==='reviewQ'){
+  slot=d.slot
+  if(record[slot]?.done){if(d.key==='review')review(slot);else{mode='review';restore();jump(d.idx)}}
+  else if(slot==='final')finalGate()
+  else homePage()
+ }
+ else homePage()
+}
 function hashFor(){
  if(pageId==='atlas'||pageId==='book'||pageId==='memo')return '#/'+pageId+'/'+vol
+ if(pageId==='reviewQ')return '#/review'
  return '#/'+pageId
 }
-function pushHash(){
+function syncHistory(hist){
+ if(hist==='none')return
  const h=hashFor()
- if(routing||h===location.hash){lastHash=h;return}
- if(!location.hash)history.replaceState(null,'',h);else history.pushState(null,'',h)
+ if(hist==='push')history.pushState({d:navStack.length},'',h)
+ else if(hist.startsWith('go:')){pendingHash=h;suppressPop=navStack.length;history.go(Number(hist.slice(3)))}
+ else history.replaceState({d:navStack.length},'',h)
  lastHash=h
+}
+function moveToDepth(d,noHist=false){
+ const depth=navStack.length
+ if(d===depth||d<0)return false
+ let target
+ if(d<depth){
+  target=navStack[d]
+  fwdStack=[...navStack.slice(d+1),curScreen]
+  navStack=navStack.slice(0,d)
+ }else{
+  const steps=d-depth
+  if(steps>fwdStack.length)return false
+  target=fwdStack[steps-1]
+  navStack=[...navStack,curScreen,...fwdStack.slice(0,steps-1)]
+  fwdStack=fwdStack.slice(steps)
+ }
+ navMode=noHist?'restoreNoHist':'restore'
+ restoreScreen(target)
+ navMode=''
+ return true
+}
+function goBack(){
+ if(!navStack.length){homePage();return}
+ if(suppressPop!==null){
+  const d=navStack.length-1
+  moveToDepth(d,true)
+  suppressPop=d;pendingHash=hashFor();history.go(-1)
+  return
+ }
+ history.back()
 }
 function routeFromHash(){
  const h=location.hash
  if(h===lastHash)return
  const parts=h.replace(/^#\//,'').split('/'),page=parts[0],v=Math.min(7,Math.max(0,parseInt(parts[1])||0))
- routing=true
+ navMode='replace'
  if(page==='atlas'){vol=v;atlas()}
  else if(page==='book'){vol=v;book(0)}
  else if(page==='wrong')book(1)
@@ -855,10 +953,23 @@ function routeFromHash(){
  else if(page==='final')finalGate()
  else if(page==='exam'&&record[slot]&&!record[slot].done)begin(slot,true)
  else homePage()
- routing=false;lastHash=location.hash
+ navMode='';lastHash=location.hash
 }
-addEventListener('popstate',routeFromHash)
-addEventListener('hashchange',routeFromHash)
+addEventListener('popstate',e=>{
+ if(suppressPop!==null){
+  const d=suppressPop;suppressPop=null
+  history.replaceState({d},'',pendingHash||location.hash)
+  lastHash=location.hash
+  return
+ }
+ const d=e.state?.d
+ if(typeof d!=='number'||!moveToDepth(d))routeFromHash()
+ lastHash=location.hash
+})
+addEventListener('hashchange',()=>{
+ if(suppressPop!==null||location.hash===lastHash)return
+ routeFromHash()
+})
 /* Keyboard: A–D / 1–4 select, Enter submit/next, Esc dismiss, / search */
 document.addEventListener('keydown',e=>{
  if(document.getElementById('dlgWrap'))return
@@ -877,8 +988,18 @@ document.addEventListener('keydown',e=>{
  }
 })
 function routeInit(){
- if(location.hash&&location.hash!=='#/home')routeFromHash()
- else homePage()
+ const h=location.hash
+ if(h&&h!=='#/home'){
+  /* 深链进来也垫一层江湖在下面，返回上一步能回首页而不是离开站点 */
+  navStack=[{key:'home',label:'江湖',vol}];curScreen=null;lastHash=''
+  history.replaceState({d:0},'','#/home')
+  history.pushState({d:1},'',h)
+  routeFromHash()
+ }else{
+  navStack=[];curScreen=null
+  history.replaceState({d:0},'','#/home')
+  homePage()
+ }
 }
 
 /* ===== 同步码：手机/电脑进度打通（无注册，同步码即钥匙） ===== */
@@ -1005,9 +1126,9 @@ function applyData(d){
  if(!syncBooted)vol=chapter(Math.min(S.last||0,Q.length-1))
  rawSave();rawPersist();lastSyncHash=syncHash()}
 function refreshAfterSync(){
- if(document.getElementById('sheetWrap')||mode)return
+ if(document.getElementById('sheetWrap')||mode||!curScreen)return
  if(!['home','atlas','book','wrong','star','memo','retry','final'].includes(pageId))return
- keepY=scrollY;lastHash='';routeFromHash()}
+ keepY=scrollY;navMode='refresh';restoreScreen(curScreen);navMode=''}
 async function syncCycle(manual){
  if(!syncCfg.code)return false
  if(syncBusy){syncAgain=true;return false}
