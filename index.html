@@ -234,11 +234,9 @@ header nav button:hover{background:rgba(247,239,219,.12);text-decoration:none}
  .choice.sel,.tabs .on,.memtabs button.on{forced-color-adjust:none;background:Highlight;color:HighlightText}
  .tabbar,header{border-top:1px solid CanvasText}
 }
-/* Top bar transparent at rest so the hero figure shows through;
-   frosted glass only once the page scrolls under it. */
-header,.study header{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid transparent;text-shadow:0 1px 3px rgba(4,14,13,.9),0 2px 14px rgba(4,14,13,.75);transition:background .3s ease,border-color .3s ease}
-html.page-scrolled header,html.page-scrolled .study header{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border-bottom:1px solid var(--glass-line)}
-@media(prefers-reduced-motion:reduce){header{transition:none}}
+/* Top bar always transparent — no solid/glass bar appears on scroll.
+   Text relies on shadow for legibility; buttons keep their own fills. */
+header,.study header{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid transparent;box-shadow:none;text-shadow:0 1px 3px rgba(4,14,13,.95),0 2px 14px rgba(4,14,13,.85),0 0 22px rgba(4,14,13,.55)}
 
 /* Volume display above the chapter selector: follows the selected 讲 */
 .volCard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;margin-top:12px;padding:14px 12px 14px 16px;border:1px solid rgba(201,168,106,.35);border-radius:16px;background:rgba(247,239,219,.06)}
@@ -1312,19 +1310,6 @@ function qrSvg(text,px){
 
 routeInit()
 
-</script>
-<script>
-(function(){
- var ticking=false;
- function sync(){
-  ticking=false;
-  document.documentElement.classList.toggle('page-scrolled',window.scrollY>24);
- }
- window.addEventListener('scroll',function(){
-  if(!ticking){ticking=true;requestAnimationFrame(sync)}
- },{passive:true});
- sync();
-})();
 </script>
 </body>
 </html>
