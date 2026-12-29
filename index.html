@@ -260,6 +260,18 @@ html.page-scrolled header,html.page-scrolled .study header{background:var(--glas
 .syncDevName{font-size:16px;color:#233e38;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .syncDevBadge{font-size:12px;letter-spacing:1px;color:#85572b;border:1px solid #b8985a;border-radius:99px;padding:1px 8px;background:#f4e3ba}
 .syncDevTime{font-size:13px;color:#6a5c3d;margin-top:2px}
+.wxBar{background:rgba(13,34,31,.78);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid var(--glass-line);border-radius:16px;padding:12px 14px;margin:0 0 14px;color:#fff7df}
+.wxBar p{margin:0;font-size:15px;line-height:1.65}
+.wxBarBtns{display:flex;gap:8px;align-items:center;margin-top:10px}
+.wxCopy{flex:1;background:linear-gradient(105deg,#c6a468,#f0dcab);color:#2b2413;font-weight:bold;border-radius:99px;padding:9px 14px;letter-spacing:1px}
+.wxClose{width:44px;height:44px;border-radius:50%;border:1px solid var(--glass-line);color:#ffe6ae;flex:none}
+.wxHint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:1050;width:min(92vw,440px);background:rgba(15,47,43,.96);color:#f7efdb;border:1px solid var(--glass-line);border-radius:16px;padding:13px 15px;box-shadow:0 12px 34px #0008;font-size:15px;line-height:1.6}
+.wxHint p{margin:0}
+.wxHintBtns{display:flex;gap:8px;margin-top:10px}
+.wxHintBtns .wxCopy{flex:1}
+.wxHintBtns .wxClose{width:auto;border-radius:99px;padding:0 16px}
+@media(min-width:741px){.wxHint{bottom:28px}}
+.dlg p{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -308,7 +320,7 @@ function jump(i){closeSheet();
  if(mode=='learn'){record.last=i;persist()}
  display()
 }
-function mark(c){tick();if(mode!=="test")return;if(show)return;answer=c;if(mode=='test'){active().a[idx]=c;persist()}let y=scrollY;display();scrollTo(0,y)}
+function mark(c){tick();if(mode!=="test")return;if(show)return;answer=c;if(mode=='test'){active().a[idx]=c;persist()}let y=scrollY;display();scrollTo(0,y);maybeWxSyncHint()}
 setInterval(tick,1000)
 function sheet(){
  restore();let a=active().a,test=mode=='test',score=(l,h)=>P.slice(l,h).filter((q,k)=>q.ans===a[l+k]).length*2
@@ -360,7 +372,7 @@ let pageId='home',routing=false,lastHash='',keepY=null,homeY=0
 function frame(content,home=false){
 document.body.className=(home?'':'study')+(showTabbar()?' has-tabs':'')
 const tab={home:'home',atlas:'atlas',book:'atlas',wrong:'wrong',star:'star'}[pageId]||''
-app.innerHTML=`<header><button class=brand onclick="homePage()" aria-label="${home?'燕云问策录，管理信息系统':'返回江湖'}"><span class=seal aria-hidden=true>策</span>${home?'管理信息系统':'<span class=chev aria-hidden=true>‹</span>返回江湖'}</button><nav aria-label="主导航">${mode?'':`<button onclick="atlas()">舆图</button><button onclick="book(1)">错题 · ${wrong().length}</button><button onclick="book(2)">收藏 · ${S.star.length}</button>`}</nav><div class=tools><button id=syncBtn onclick="openSync()" aria-label="同步进度">同步<i id=syncDot class="${syncDotClass()}"></i></button><button id=fsBtn onclick="cycleFs()" aria-label="调整字号">字号</button><button id="screen" onclick="toggleScreen()">${screenText()}</button></div></header><main><div class="${home?'hero':'paper'}">${mem?'':'当前浏览器无法保存进度。'}${content}</div></main><footer><span>闭卷　1月4日 18:20–19:50 · 1402–1403</span><b id=time></b></footer>${showTabbar()?tabbar(tab):''}`
+app.innerHTML=`<header><button class=brand onclick="homePage()" aria-label="${home?'燕云问策录，管理信息系统':'返回江湖'}"><span class=seal aria-hidden=true>策</span>${home?'管理信息系统':'<span class=chev aria-hidden=true>‹</span>返回江湖'}</button><nav aria-label="主导航">${mode?'':`<button onclick="atlas()">舆图</button><button onclick="book(1)">错题 · ${wrong().length}</button><button onclick="book(2)">收藏 · ${S.star.length}</button>`}</nav><div class=tools><button id=syncBtn onclick="openSync()" aria-label="同步进度">同步<i id=syncDot class="${syncDotClass()}"></i></button><button id=fsBtn onclick="cycleFs()" aria-label="调整字号">字号</button>${isWeChat?'':`<button id="screen" onclick="toggleScreen()">${screenText()}</button>`}</div></header><main><div class="${home?'hero':'paper'}">${mem?'':'当前浏览器无法保存进度。'}${content}</div></main><footer><span>闭卷　1月4日 18:20–19:50 · 1402–1403</span><b id=time></b></footer>${showTabbar()?tabbar(tab):''}`
 scrollTo(0,keepY!==null?keepY:home?homeY:0);keepY=null;clock();applyFs();pushHash()}
 addEventListener('scroll',()=>{if(pageId==='home')homeY=scrollY},{passive:true})
 
@@ -378,7 +390,7 @@ const portion=()=>chapterLists[vol],tabs=fn=>'<div class=tabs role=tablist aria-
 function homePage(){mode="";origin="";slot="test";pageId='home';tick();
 let ids=portion(),done=ids.filter(i=>S.done[i]),miss=ids.filter(i=>wrong().includes(i)),go=ids.includes(S.last)&&!S.done[S.last]?S.last:ids.find(i=>!S.done[i])??ids[0]
 const cn='一二三四五六七八'[vol],doneN=Math.min(done.length,ids.length)
-frame(`<small>10 个案例 · 30 道单选 · 20 道判断</small><h1>燕云问策录</h1><div class=course><small>章节练习 · 八讲 · 210 题</small><div class=volCard aria-live=polite><div class=volMain><h2>第${cn}卷 · ${titles[vol]}</h2><p class=volSub>${subjects[vol]}</p><div class=bar role=progressbar aria-label="本讲进度" aria-valuemin=0 aria-valuemax=${ids.length} aria-valuenow=${doneN}><i style="width:${doneN/ids.length*100}%"></i></div><div class=row><small>已答 ${doneN} / ${ids.length}</small><small>答对 ${done.length-miss.length}　待温习 ${miss.length}</small></div></div><div class=volSide aria-hidden=true>第${'壹贰叁肆伍陆柒捌'[vol]}卷</div></div>${tabs('homePage()')}<button class=gold onclick="start(0,${go})">${done.length===ids.length?'再练一卷':done.length?'继续修习':'开始修习'}</button><div class=actions><button class=gold style="margin:0" onclick="askBegin('test')">${active()&&!active().done?'继续模考':'随机模考 · 90 分钟'}</button>${active()&&!active().done?retryButton:''}</div><div class=paths><button onclick="memory()">八章速记</button><button onclick="retryPage()">反复错题 ${repeats().length}</button><button onclick="finalGate()">${record.final?(record.final.done?"密卷复盘":"继续密卷"):"考前密卷"}</button></div><div class=row><button onclick="drills(false)">案例 · 126 题</button><button onclick="drills(true)">判断 · 84 题</button>${active()?.done?'<button onclick="review(&quot;test&quot;)">复盘</button>':''}</div></div>`,true)}
+frame(`${wxBannerHtml()}<small>10 个案例 · 30 道单选 · 20 道判断</small><h1>燕云问策录</h1><div class=course><small>章节练习 · 八讲 · 210 题</small><div class=volCard aria-live=polite><div class=volMain><h2>第${cn}卷 · ${titles[vol]}</h2><p class=volSub>${subjects[vol]}</p><div class=bar role=progressbar aria-label="本讲进度" aria-valuemin=0 aria-valuemax=${ids.length} aria-valuenow=${doneN}><i style="width:${doneN/ids.length*100}%"></i></div><div class=row><small>已答 ${doneN} / ${ids.length}</small><small>答对 ${done.length-miss.length}　待温习 ${miss.length}</small></div></div><div class=volSide aria-hidden=true>第${'壹贰叁肆伍陆柒捌'[vol]}卷</div></div>${tabs('homePage()')}<button class=gold onclick="start(0,${go})">${done.length===ids.length?'再练一卷':done.length?'继续修习':'开始修习'}</button><div class=actions><button class=gold style="margin:0" onclick="askBegin('test')">${active()&&!active().done?'继续模考':'随机模考 · 90 分钟'}</button>${active()&&!active().done?retryButton:''}</div><div class=paths><button onclick="memory()">八章速记</button><button onclick="retryPage()">反复错题 ${repeats().length}</button><button onclick="finalGate()">${record.final?(record.final.done?"密卷复盘":"继续密卷"):"考前密卷"}</button></div><div class=row><button onclick="drills(false)">案例 · 126 题</button><button onclick="drills(true)">判断 · 84 题</button>${active()?.done?'<button onclick="review(&quot;test&quot;)">复盘</button>':''}</div></div>`,true)}
 function list(k){return k==1?wrong():k==2?S.star:portion()}
 function atlas(){mode="";pageId='atlas';
 let base=bounds[vol],gs=G.slice(base,bounds[vol+1]),points=[[18,26],[50,19],[82,30],[82,72],[50,79],[18,67]].slice(0,gs.length)
@@ -399,7 +411,7 @@ function start(k,i){origin="";mode="";queue=[...list(k)];pos=queue.indexOf(i)
 function loadQ(){n=queue[pos];drillQ=permute(get(n));vol=ch(n);if(n<210)S.last=n;save();locked=false;sel='';draw()}
 function pick(c){if(locked)return;sel=c;let y=scrollY;draw();scrollTo(0,y)}
 function fav(){const nn=n,had=S.star.includes(nn);S.star=had?S.star.filter(i=>i!=nn):[...S.star,nn];save();let y=scrollY;draw();scrollTo(0,y);showToast(had?'已取消收藏':'已收藏',()=>favUndo(nn))}
-function submitQ(){if(!sel||locked)return;locked=true;track(n,baseIdx(drillQ,sel));save();draw();document.querySelector('#result').scrollIntoView({block:'start'})}
+function submitQ(){if(!sel||locked)return;locked=true;track(n,baseIdx(drillQ,sel));save();draw();document.querySelector('#result').scrollIntoView({block:'start'});maybeWxSyncHint()}
 function next(){pageId='summary';if(++pos<queue.length)loadQ();else if(origin==='point')returnPoint();else if(origin==='repeat')retryPage();else if(origin==='exam')review(slot);else frame(`<small>${titles[vol]}　/　本轮结束</small><h3>本轮已完成</h3>全站已答 ${count()} 题，答对 ${count()-wrong().length} 题，待温习 ${wrong().length} 题。${bar()}<div class=row><button onclick="book(1)">复看错题</button><button class=gold onclick="${count()<Q.length?'atlas()':'homePage()'}">${count()<Q.length?'返回舆图':'返回首页'}</button></div>`)}
 function draw(){pageId='practice';let q=drillQ,ok=sel==q.ans,g=G[q.g],multi=q.type=='不定项选择'
 frame(`<div class=row><small>第 ${vol+1} 讲 · ${titles[vol]}　${pos+1}/${queue.length}</small>${extraActions()}<button ${n>=210?"hidden":""} aria-pressed="${S.star.includes(n)}" aria-label="${S.star.includes(n)?'取消收藏':'收藏本题'}" onclick="fav()">${S.star.includes(n)?'★ 已收藏':'☆ 收藏'}</button></div><div class=bar role=progressbar aria-label="本轮进度" aria-valuemin=0 aria-valuemax=${queue.length} aria-valuenow=${pos+1}><i style="width:${100*(pos+1)/queue.length}%"></i></div>${q.why?'':`<div class=note><b>${g[0]}　${q.id.slice(-1)}/3</b><br>${g[2]}</div>`}<b>${q.type}${multi?' · 选出所有符合项':''}</b><h3>${q.t}</h3>${q.opts.map((x,i)=>{let c=letters[i],s=sel.includes(c),r=q.ans.includes(c);return `<button aria-pressed="${s}" class="choice ${multi?'multi':''} ${locked?r?'right':s?'bad':'':s?'sel':''}" onclick="pick('${c}')"><span>${c}</span><span class=txt>${x}${locked&&r&&!s?'（漏选）':''}</span><span class=check aria-hidden=true>${locked?r?'✓':s?'×':'':s?'✓':''}</span></button>`}).join('')}
@@ -773,7 +785,9 @@ function routeInit(){
 
 /* ===== 同步码：手机/电脑进度打通（无注册，同步码即钥匙） ===== */
 const SYNC_API='https://yan-yun-sync-api.worker.beacon.host/sync'
-const SYNC_SITE='https://beaming-toucan-64.beacon.host/'
+const SYNC_SITE='https://wmao4651-commits.github.io/yan-yun-wen-ce-lu/'
+const isWeChat=/MicroMessenger/.test(navigator.userAgent||'')
+let wxBarClosed=false,wxHintShown=false,syncStartedAt=0,syncLongTimer=null,bootSyncNotice=false
 let syncCfg={code:'',lastAt:0,localAt:0,pending:false,devices:[]}
 try{Object.assign(syncCfg,JSON.parse(localStorage.yunSync210||'{}'))}catch{}
 syncCfg.devices=sanitizeDevices(syncCfg.devices)
@@ -832,11 +846,16 @@ function syncTimeText(t){
  const d=new Date(t),now=new Date(),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')
  return d.toDateString()===now.toDateString()?'今天 '+hm:(d.getMonth()+1)+'月'+d.getDate()+'日 '+hm}
 function syncStatusText(){
- return {off:'未绑定',syncing:'同步中…',ok:'已同步 · '+syncTimeText(syncCfg.lastAt),
-  pending:'有进度待同步，联网后自动传上去',offline:'离线，联网后自动同步'}[syncState]}
+ return {off:'未绑定',syncing:Date.now()-syncStartedAt>3000?'正在同步，稍等几秒…':'同步中…',ok:'已同步 · '+syncTimeText(syncCfg.lastAt),
+  pending:'有新进度，马上自动同步',offline:'离线，进度先存在本机，联网后自动同步'}[syncState]}
 function setSyncState(s){
- syncState=s
+ syncState=s;clearTimeout(syncLongTimer)
+ if(s==='syncing'){syncStartedAt=Date.now()
+  syncLongTimer=setTimeout(()=>{if(syncState!=='syncing')return
+   const el=document.getElementById('syncStatus');if(el)el.textContent=syncStatusText()},3100)}
  const dot=document.getElementById('syncDot');if(dot)dot.className=syncDotClass()
+ const btn=document.getElementById('syncBtn')
+ if(btn){btn.setAttribute('aria-label','同步进度：'+syncStatusText());btn.title=syncStatusText()}
  const el=document.getElementById('syncStatus');if(el)el.textContent=syncStatusText()}
 function syncPayload(){
  return {v:1,study:{done:S.done||{},star:S.star||[],last:S.last||0,hist:S.hist||{},learned:S.learned||{}},exam:record,devices:sanitizeDevices(syncCfg.devices)}}
@@ -861,6 +880,7 @@ function normData(d){
   hist:s.hist&&typeof s.hist==='object'?s.hist:{},
   learned:s.learned&&typeof s.learned==='object'?s.learned:{}},
   exam:d&&d.exam&&typeof d.exam==='object'?d.exam:{},devices:sanitizeDevices(d&&d.devices)}}
+/* 合并而非覆盖：答题/收藏/速记/模考都取两边并集，同一题冲突时以较新一端为准 */
 function mergeData(local,cloud,cloudNewer){
  const newer=cloudNewer?cloud:local,older=cloudNewer?local:cloud
  const hist={}
@@ -890,8 +910,8 @@ function refreshAfterSync(){
  if(!['home','atlas','book','wrong','star','memo','retry','final'].includes(pageId))return
  keepY=scrollY;lastHash='';routeFromHash()}
 async function syncCycle(manual){
- if(!syncCfg.code)return
- if(syncBusy){syncAgain=true;return}
+ if(!syncCfg.code)return false
+ if(syncBusy){syncAgain=true;return false}
  syncBusy=true;lastCycleAt=Date.now();setSyncState('syncing');touchSelfDevice(false)
  try{
   const r=await fetch(SYNC_API+'?code='+encodeURIComponent(syncCfg.code),{cache:'no-store'})
@@ -912,22 +932,29 @@ async function syncCycle(manual){
    if(!pr.ok)throw new Error('push')
    syncCfg.localAt=Math.max(syncCfg.localAt||0,ts)}
   syncCfg.lastAt=Date.now();syncCfg.pending=false;saveSyncCfg();setSyncState('ok')
-  if(manual)showToast('已同步')
+  if(manual)showToast('已同步 · '+syncTimeText(syncCfg.lastAt))
+  syncBooted=true;syncBusy=false
+  if(syncSheet&&syncCfg.code)renderSyncSheet()
+  if(syncAgain){syncAgain=false;syncCycle()}
+  return true
  }catch(e){
   syncCfg.pending=true;saveSyncCfg()
   setSyncState(navigator.onLine?'pending':'offline')
-  if(manual)showToast('没连上，联网后会自动同步')}
+  if(manual)showToast('没连上，进度先存在本机，联网后自动同步')}
  syncBooted=true;syncBusy=false
  if(syncSheet&&syncCfg.code)renderSyncSheet()
- if(syncAgain){syncAgain=false;syncCycle()}}
+ if(syncAgain){syncAgain=false;syncCycle()}
+ return false}
 function fmtCode(c){return c.replace(/(.{4})(?=.)/g,'$1-')}
 function normCode(s){return String(s||'').toUpperCase().replace(/[^A-Z2-9]/g,'')}
 function syncSheetHtml(){
  const head='<div class=sheetHead><b>同步进度</b><button class=sheetClose onclick="closeSheet()" aria-label="关闭同步">✕</button></div>'
  if(!syncCfg.code)return head+
   '<p class=syncNote style="font-size:15px">手机和电脑用同一个同步码，答题进度、错题、收藏、速记掌握、模考密卷就自动打通。不用注册。</p>'+
-  '<div class=syncBtns><button class=gold onclick="syncGen()">生成同步码</button>'+
+  '<div class=syncBtns><button class=gold onclick="copyProgressLink()">复制带进度的链接</button>'+
+  '<button class=syncAlt onclick="syncGen()">生成同步码</button>'+
   '<button class=syncAlt onclick="syncBindShow()">输入同步码绑定</button></div>'+
+  '<p class=syncNote>换浏览器或换设备时打开这个链接，进度自动恢复，不用输码。还没同步码也没关系，点上面会自动生成并把当前进度传上去。</p>'+
   '<div id=syncBindBox hidden><input id=syncCodeInput class=syncInput maxlength=23 placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete=off autocapitalize=characters spellcheck=false aria-label="输入同步码" onkeydown="if(event.key===\'Enter\')syncBindSubmit()">'+
   '<div class=syncBtns><button class=gold onclick="syncBindSubmit()">绑定并拉取进度</button></div></div>'+
   '<p class=syncNote>在一台设备上生成同步码，另一台扫码或输码绑定即可。两边进度会自动合并，错题和收藏不会丢。</p>'
@@ -944,6 +971,8 @@ function syncSheetHtml(){
   '<div class=syncRow><button class=gold onclick="syncCycle(true)">立即同步</button>'+
   '<button class=syncAlt id=syncQrToggle aria-expanded="'+syncQrOpen+'" onclick="syncToggleQr()">'+
   (syncQrOpen?'收起二维码':'绑定新设备')+'</button></div>'+
+  '<div class=syncBtns><button class=syncAlt onclick="copyProgressLink()">复制带进度的链接</button></div>'+
+  '<p class=syncNote>换浏览器或换设备时打开这个链接，进度自动恢复，不用输码。在微信里刷的题，也能这样带到浏览器继续。</p>'+
   '<div id=syncQrBox'+(syncQrOpen?'':' hidden')+'>'+
   '<div class=syncCode aria-label="同步码">'+fmtCode(syncCfg.code)+'</div>'+
   '<div class=syncQr>'+qrSvg(SYNC_SITE+'?sync='+fmtCode(syncCfg.code),196)+'</div>'+
@@ -965,12 +994,55 @@ function syncToggleQr(){
 function syncBindShow(){
  const box=document.getElementById('syncBindBox');if(!box)return
  box.hidden=false;document.getElementById('syncCodeInput')?.focus()}
+function makeSyncCode(){
+ const abc='ABCDEFGHJKMNPQRSTUVWXYZ23456789',buf=new Uint8Array(16)
+ crypto.getRandomValues(buf)
+ return [...buf].map(b=>abc[b%abc.length]).join('')}
+function progressLink(){return SYNC_SITE+'?sync='+fmtCode(syncCfg.code)}
+async function copyText(text){
+ try{await navigator.clipboard.writeText(text);return true}catch(e){}
+ const ta=document.createElement('textarea');ta.value=text
+ ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta)
+ ta.focus();ta.select();ta.setSelectionRange(0,text.length)
+ let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+ ta.remove();return ok}
+async function waitSyncIdle(){
+ for(let i=0;i<60&&syncBusy;i++)await new Promise(r=>setTimeout(r,200))
+ return !syncBusy&&syncState==='ok'}
+/* 一条龙：没码先自动生成，先复制链接（保住点击手势，微信里剪贴板才稳），再把进度传上去 */
+async function copyProgressLink(){
+ if(!syncCfg.code){
+  syncCfg={code:makeSyncCode(),lastAt:0,localAt:Date.now(),pending:true,devices:[]}
+  touchSelfDevice(true);setSyncState('pending')
+  if(syncSheet)renderSyncSheet()}
+ const link=progressLink(),copied=await copyText(link)
+ if(copied)showToast('链接已复制，正在把进度传上去…')
+ let ok
+ if(syncBusy){syncAgain=true;ok=await waitSyncIdle()}else ok=await syncCycle()
+ if(syncSheet&&syncCfg.code)renderSyncSheet()
+ if(copied&&ok)showToast('链接已复制，粘贴到浏览器打开即可，进度自动恢复')
+ else if(copied)showToast('链接已复制，但进度还没传上去，联网后点「立即同步」再打开链接')
+ else showDialog({title:'复制这个链接',body:link+'<br><br>长按复制，粘贴到浏览器打开，进度自动恢复。',confirmText:'知道了'})}
+function wxBannerHtml(){
+ if(!isWeChat||wxBarClosed)return ''
+ return '<div class=wxBar role=note><p>微信里刷题没问题。想全屏或长期用，先复制带进度的链接，再点右上角 <b>···</b> 在浏览器打开并粘贴，进度会自动带过去。</p>'+
+  '<div class=wxBarBtns><button class=wxCopy onclick="copyProgressLink()">复制带进度的链接</button>'+
+  '<button class=wxClose onclick="closeWxBar()" aria-label="关闭提示">✕</button></div></div>'}
+function closeWxBar(){wxBarClosed=true;document.querySelector('.wxBar')?.remove()}
+function dismissWxHint(){document.querySelector('.wxHint')?.remove()}
+function maybeWxSyncHint(){
+ if(!isWeChat||syncCfg.code||wxHintShown)return
+ try{if(localStorage.yunWxSyncHint210)return;localStorage.yunWxSyncHint210='1'}catch(e){}
+ wxHintShown=true
+ const el=document.createElement('div');el.className='wxHint';el.setAttribute('role','status')
+ el.innerHTML='<p>这题已记下了。点「复制带进度的链接」生成同步码，换到浏览器打开，进度不会丢。</p>'+
+  '<div class=wxHintBtns><button class=wxCopy onclick="dismissWxHint();copyProgressLink()">复制带进度的链接</button>'+
+  '<button class=wxClose onclick="dismissWxHint()">知道了</button></div>'
+ document.body.append(el)}
 async function syncGen(){
- const abc='ABCDEFGHJKMNPQRSTUVWXYZ23456789'
  let code=''
  for(let attempt=0;attempt<3;attempt++){
-  const buf=new Uint8Array(16);crypto.getRandomValues(buf)
-  code=[...buf].map(b=>abc[b%abc.length]).join('')
+  code=makeSyncCode()
   try{
    const r=await fetch(SYNC_API+'?code='+code,{cache:'no-store'})
    const j=await r.json();if(!j.found)break
@@ -997,11 +1069,7 @@ async function syncBindSubmit(){
   confirmText:'用这个码新建',onConfirm:bind})}
 async function syncCopy(){
  const text=fmtCode(syncCfg.code)
- try{await navigator.clipboard.writeText(text);showToast('同步码已复制')}
- catch(e){
-  const ta=document.createElement('textarea');ta.value=text;document.body.append(ta)
-  ta.select();try{document.execCommand('copy');showToast('同步码已复制')}catch(_){showToast(text)}
-  ta.remove()}}
+ showToast(await copyText(text)?'同步码已复制':text)}
 function syncUnbind(){
  showDialog({title:'解绑这台设备？',body:'本机进度保留，只是不再和云端同步。之后想恢复，重新输入同步码绑定即可。',
   confirmText:'解绑',destructive:true,onConfirm:()=>{
@@ -1124,13 +1192,22 @@ function qrSvg(text,px){
 
 ;(function(){
  const m=location.search.match(/[?&]sync=([A-Za-z0-9-]+)/)
+ let newBind=false
  if(m){
   const code=normCode(m[1])
   if(/^[A-Z2-9]{16}$/.test(code)&&code!==syncCfg.code){
+   /* 本地已有记录也不怕：syncCycle 里和云端合并取并集，不覆盖丢档 */
    syncCfg={code,lastAt:0,localAt:0,pending:true,devices:[]};touchSelfDevice(true);setSyncState('pending')
-   setTimeout(()=>showToast('已绑定同步，正在拉取进度'),700)}
+   newBind=true}
   history.replaceState(null,'',location.pathname+location.hash)}
- if(syncCfg.code)setTimeout(()=>syncCycle(),300)})()
+ if(syncCfg.code){
+  bootSyncNotice=newBind||syncCfg.pending
+  setTimeout(async()=>{
+   if(bootSyncNotice)showToast(newBind?'已绑定，正在拉取进度，稍等几秒…':'正在同步进度，稍等几秒…')
+   const ok=await syncCycle()
+   if(bootSyncNotice)showToast(ok
+    ?(newBind?'进度已恢复，之后会自动同步 · '+syncTimeText(syncCfg.lastAt):'已同步 · '+syncTimeText(syncCfg.lastAt))
+    :'没连上，进度先存在本机，联网后自动同步')},300)}})()
 
 routeInit()
 
