@@ -190,7 +190,7 @@ header nav button:hover{background:rgba(247,239,219,.12);text-decoration:none}
 .dlgCancel{background:#e7dcc0;color:#4a3d24}
 .dlgConfirm{background:var(--deep);color:#ffeec4;font-weight:bold}
 .dlgConfirm.destructive{background:var(--cinnabar);color:#fff}
-/* Exam countdown notice: once a day on home, user closes it */
+/* Exam countdown notice: once per visit on home, user closes it; the opt-out button stops it for good */
 .cdWrap{position:fixed;inset:0;z-index:1050;background:rgba(6,18,16,.48);display:grid;place-items:center;padding:24px;transition:opacity .45s ease;animation:cdIn .3s ease}
 @keyframes cdIn{from{opacity:0}}
 .cdWrap.out{opacity:0;pointer-events:none}
@@ -464,20 +464,18 @@ addEventListener('scroll',()=>{if(pageId==='home')homeY=scrollY},{passive:true})
 const EXAM_AT=new Date('2027-01-04T18:20:00+08:00').getTime()
 function clock(){let d=EXAM_AT-Date.now();document.querySelector('#time').textContent=d>0?'距考试 '+Math.floor(d/86400000)+' 天 '+Math.floor(d/3600000%24)+' 时 '+Math.floor(d/60000%60)+' 分':'自由修习'}
 setInterval(clock,30000)
-/* 考试倒计时提示：考前 7 天内，每天首次打开首页弹一次，不自动消失，
-   用户点「知道了」/ × / 卡片外关闭；「不再提示」存进 S.cdOff，随同步数据走 */
+/* 考试倒计时提示：考前 7 天内，每次进入网站（打开/刷新）在首页弹一次，
+   同一次停留内切页回首页不重复弹（cdShownSession 只存内存，刷新即重置）；
+   不自动消失，用户点「知道了」/ × / 卡片外关闭；「不再提醒」存进 S.cdOff，随同步数据走，之后不再弹 */
 let cdShownSession=false,cdWaited=0
 function maybeExamCd(){
  if(cdShownSession||S.cdOff||pageId!=='home')return
  const d=EXAM_AT-Date.now()
  if(d<=0||d>7*86400000)return
- const now=new Date(),today=now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate()
- try{if(localStorage.yunCdDay210===today)return}catch{}
  /* 等开机同步先落地，免得别台设备已关提示、这台还弹一次；最多等约 5 秒 */
  if(document.getElementById('sheetWrap')||document.getElementById('dlgWrap')||(syncCfg.code&&!syncBooted&&cdWaited<5000)){
   cdWaited+=400;setTimeout(maybeExamCd,400);return}
  cdShownSession=true
- try{localStorage.yunCdDay210=today}catch{}
  const unit=(n,u)=>'<span class=cdUnit><b>'+n+'</b><small>'+u+'</small></span>'
  const w=document.createElement('div');w.className='cdWrap';w.id='cdWrap'
  w.setAttribute('role','dialog')
@@ -490,7 +488,7 @@ function maybeExamCd(){
   +unit(Math.floor(d/60000%60),'分')+'</div>'
   +'<p class=cdLine>稳住心神，今日再进一卷。</p>'
   +'<div class=cdBtns><button class=cdOk type=button>知道了</button>'
-  +'<button class=cdOff type=button>不再提示</button></div></div>'
+  +'<button class=cdOff type=button>不再提醒</button></div></div>'
  document.body.append(w)
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
  let gone=false
@@ -504,7 +502,7 @@ function maybeExamCd(){
  w.querySelector('.cdOk').addEventListener('click',dismiss)
  w.querySelector('.cdClose').addEventListener('click',dismiss)
  w.querySelector('.cdOff').addEventListener('click',e=>{
-  e.stopPropagation();S.cdOff=true;save();dismiss();showToast('之后不再提示倒计时')})
+  e.stopPropagation();S.cdOff=true;save();dismiss();showToast('之后不再提醒倒计时')})
  w.querySelector('.cdOk').focus({preventScroll:true})
 }
 function bar(){return '<div class=bar role=progressbar aria-label="全站进度" aria-valuemin=0 aria-valuemax='+Q.length+' aria-valuenow='+count()+'><i style="width:'+count()/Q.length*100+'%"></i></div>'}
