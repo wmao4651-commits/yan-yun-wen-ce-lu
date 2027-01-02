@@ -1710,7 +1710,7 @@ function openFeedback(){
  openSheet('<div class=sheetHead><b class=fbTitle>飞鸽传书 · 反馈</b><button class=sheetClose onclick="closeSheet()" aria-label="关闭反馈">✕</button></div>'+
  '<div class=fbForm>'+
  '<label for=fbContent>反馈内容</label>'+
- '<textarea id=fbContent maxlength=500 placeholder="想说什么都ok，数据会保留到后端，不会泄露出去" oninput="fbDraft.content=this.value">'+escHtml(fbDraft.content)+'</textarea>'+
+ '<textarea id=fbContent maxlength=500 placeholder="想说什么都ok，数据会保留到后端，不会泄露出去。期待反馈呀" oninput="fbDraft.content=this.value">'+escHtml(fbDraft.content)+'</textarea>'+
  '<label for=fbNickname>昵称（选填）</label>'+
  '<input id=fbNickname maxlength=30 placeholder="昵称（选填）" autocomplete=off oninput="fbDraft.nickname=this.value" value="'+escHtml(fbDraft.nickname)+'">'+
  '<p class=fbNote>仅 MW 能看</p>'+
